@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthy Meal Planner</title>
+    <!-- Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* A clean, health-focused font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Basic styling for the screens */
+        .screen {
+            display: none;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        /* Custom styles for interactive elements */
+        .preference-button {
+            transition: all 0.2s ease-in-out;
+        }
+        .preference-button.selected {
+            background-color: #22c55e; /* Tailwind green-500 */
+            color: white;
+            border-color: #22c55e;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <!-- Main Container -->
+    <div id="app-container" class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-4xl mx-auto my-8">
+
+        <!-- Onboarding Screen -->
+        <div id="onboarding-screen" class="screen active">
+            <h1 class="text-4xl font-extrabold text-gray-800 mb-4">Healthy Meal Planner</h1>
+            <p class="text-gray-600 mb-8">
+                Tell us a little about your dietary preferences to get started. We'll generate a personalized weekly plan for you.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                <button class="preference-button bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl border border-gray-200 hover:border-green-400" data-preference="vegetarian">Vegetarian 🌱</button>
+                <button class="preference-button bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl border border-gray-200 hover:border-green-400" data-preference="high-protein">High Protein 💪</button>
+                <button class="preference-button bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl border border-gray-200 hover:border-green-400" data-preference="low-carb">Low Carb 🍞</button>
+                <button class="preference-button bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl border border-gray-200 hover:border-green-400" data-preference="dairy-free">Dairy-Free 🥛</button>
+                <button class="preference-button bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl border border-gray-200 hover:border-green-400" data-preference="mediterranean">Mediterranean 🫒</button>
+                <button class="preference-button bg-gray-50 text-gray-700 font-semibold py-4 px-6 rounded-xl border border-gray-200 hover:border-green-400" data-preference="keto">Keto 🥓</button>
+            </div>
+
+            <button id="generate-plan-btn" class="w-full bg-green-500 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-green-600 transition-colors" disabled>
+                Generate My Plan
+            </button>
+        </div>
+
+        <!-- Weekly Plan Screen -->
+        <div id="weekly-plan-screen" class="screen">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-6">Your Weekly Plan</h2>
+            <div id="weekly-plan-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Meal cards will be dynamically inserted here -->
+            </div>
+            <div class="mt-8 flex justify-between gap-4">
+                <button onclick="savePlan()" class="flex-1 bg-green-500 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-green-600 transition-colors">
+                    Save Plan
+                </button>
+                <button onclick="showScreen('onboarding-screen')" class="flex-1 bg-gray-200 text-gray-800 font-semibold py-3 rounded-xl hover:bg-gray-300 transition-colors">
+                    Back to Preferences
+                </button>
+            </div>
+        </div>
+        
+        <!-- Swap Meal Screen (Modal) -->
+        <div id="swap-meal-modal" class="screen fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-bold text-gray-800">Swap Meal</h3>
+                    <button onclick="hideSwapModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+                </div>
+                <p class="text-gray-600 mb-4">Choose an alternative for <span id="swap-meal-day" class="font-bold"></span>'s meal.</p>
+                <div id="swap-options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Swap options will be dynamically inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Saved Plan Confirmation Screen -->
+        <div id="confirmation-screen" class="screen text-center">
+            <div class="text-6xl text-green-500 mb-4">🎉</div>
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-2">Plan Saved!</h2>
+            <p class="text-lg text-gray-600 mb-8">
+                Your weekly meal plan is ready. Bon appétit!
+            </p>
+            <button onclick="showScreen('onboarding-screen')" class="bg-green-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:bg-green-600 transition-colors">
+                Start Over
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Array of meal data to simulate a database
+        const meals = [
+            { id: 1, name: 'Quinoa Salad with Roasted Vegetables', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Quinoa+Salad', dietary: ['vegetarian', 'low-carb'], description: 'A light and healthy salad perfect for a quick lunch.' },
+            { id: 2, name: 'Grilled Chicken with Asparagus', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Grilled+Chicken', dietary: ['high-protein', 'low-carb'], description: 'A classic high-protein meal with fresh, grilled asparagus.' },
+            { id: 3, name: 'Spicy Tofu Stir-Fry', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Tofu+Stir-Fry', dietary: ['vegetarian', 'dairy-free'], description: 'A flavorful stir-fry with spicy tofu and mixed vegetables.' },
+            { id: 4, name: 'Lentil Soup with Whole Wheat Bread', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Lentil+Soup', dietary: ['vegetarian', 'dairy-free'], description: 'A hearty and filling soup, perfect for a chilly evening.' },
+            { id: 5, name: 'Salmon with Roasted Sweet Potatoes', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Salmon', dietary: ['high-protein', 'mediterranean'], description: 'Omega-3 rich salmon served with sweet potatoes.' },
+            { id: 6, name: 'Keto-Friendly Beef and Broccoli', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Beef+Broccoli', dietary: ['keto', 'high-protein'], description: 'A savory and satisfying low-carb dish.' },
+            { id: 7, name: 'Greek Salad with Feta', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Greek+Salad', dietary: ['vegetarian', 'mediterranean'], description: 'A fresh salad with feta, olives, and a light vinaigrette.' },
+            { id: 8, name: 'Shrimp Scampi with Zucchini Noodles', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Shrimp+Scampi', dietary: ['low-carb', 'mediterranean'], description: 'A light and flavorful alternative to pasta.' },
+            { id: 9, name: 'Egg and Avocado Toast', image: 'https://placehold.co/400x300/a7f3d0/22c55e?text=Avocado+Toast', dietary: ['vegetarian', 'low-carb'], description: 'A quick and easy meal with healthy fats.' },
+        ];
+
+        // Global variables for state management
+        let selectedPreferences = [];
+        let currentWeeklyPlan = {};
+        let currentSwapDetails = { mealId: null, day: null };
+        const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+        // Helper function to show a specific screen and hide others
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Handle preference button clicks
+        document.querySelectorAll('.preference-button').forEach(button => {
+            button.addEventListener('click', () => {
+                button.classList.toggle('selected');
+                const preference = button.dataset.preference;
+
+                if (selectedPreferences.includes(preference)) {
+                    selectedPreferences = selectedPreferences.filter(p => p !== preference);
+                } else {
+                    selectedPreferences.push(preference);
+                }
+
+                // Enable the button if at least one preference is selected
+                document.getElementById('generate-plan-btn').disabled = selectedPreferences.length === 0;
+            });
+        });
+
+        // Generate a meal plan based on preferences
+        function generateWeeklyPlan() {
+            const planGrid = document.getElementById('weekly-plan-grid');
+            planGrid.innerHTML = '';
+            currentWeeklyPlan = {};
+            const availableMeals = meals.filter(meal => 
+                selectedPreferences.every(pref => meal.dietary.includes(pref))
+            );
+
+            if (availableMeals.length < 7) {
+                // Not enough meals, so we can't create a full week.
+                alert('Not enough meals to create a full weekly plan for these preferences. Please select different options.');
+                return;
+            }
+
+            // Shuffle and select meals for the week
+            const shuffledMeals = [...availableMeals].sort(() => 0.5 - Math.random());
+            
+            daysOfWeek.forEach((day, index) => {
+                const meal = shuffledMeals[index];
+                currentWeeklyPlan[day] = meal.id;
+                
+                const card = document.createElement('div');
+                card.id = `card-${day}`;
+                card.className = 'bg-gray-50 rounded-2xl shadow-sm p-4 text-center transform transition-transform hover:scale-105';
+                card.innerHTML = `
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">${day}</h3>
+                    <img src="${meal.image}" alt="${meal.name}" class="w-full h-32 object-cover rounded-xl mb-3">
+                    <p class="text-md font-semibold text-green-700">${meal.name}</p>
+                    <p class="text-sm text-gray-500 mb-3">${meal.description}</p>
+                    <button onclick="showSwapModal(${meal.id}, '${day}')" class="bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors">
+                        Swap Meal
+                    </button>
+                `;
+                planGrid.appendChild(card);
+            });
+            
+            showScreen('weekly-plan-screen');
+        }
+
+        // Show the swap meal modal with options
+        function showSwapModal(mealId, day) {
+            currentSwapDetails = { mealId, day };
+            const swapOptionsContainer = document.getElementById('swap-options-container');
+            swapOptionsContainer.innerHTML = '';
+            document.getElementById('swap-meal-day').textContent = day;
+
+            const availableMeals = meals.filter(meal => {
+                // Filter for a different meal with the same dietary tags
+                const isDifferentMeal = meal.id !== mealId;
+                const matchesPreferences = selectedPreferences.every(pref => meal.dietary.includes(pref));
+                return isDifferentMeal && matchesPreferences;
+            });
+
+            availableMeals.forEach(meal => {
+                const optionCard = document.createElement('div');
+                optionCard.className = 'bg-white rounded-xl shadow-md p-4 text-center cursor-pointer hover:bg-green-100 transition-colors';
+                optionCard.onclick = () => swapMeal(meal.id);
+                optionCard.innerHTML = `
+                    <img src="${meal.image}" alt="${meal.name}" class="w-full h-24 object-cover rounded-lg mb-2">
+                    <p class="text-sm font-semibold text-green-700">${meal.name}</p>
+                    <p class="text-xs text-gray-500 mt-1">${meal.description}</p>
+                `;
+                swapOptionsContainer.appendChild(optionCard);
+            });
+
+            showScreen('swap-meal-modal');
+        }
+
+        // Hide the swap meal modal
+        function hideSwapModal() {
+            showScreen('weekly-plan-screen');
+        }
+
+        // Swap the meal on the main plan screen
+        function swapMeal(newMealId) {
+            const { day } = currentSwapDetails;
+            const newMeal = meals.find(meal => meal.id === newMealId);
+            
+            if (newMeal) {
+                const card = document.getElementById(`card-${day}`);
+                card.innerHTML = `
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">${day}</h3>
+                    <img src="${newMeal.image}" alt="${newMeal.name}" class="w-full h-32 object-cover rounded-xl mb-3">
+                    <p class="text-md font-semibold text-green-700">${newMeal.name}</p>
+                    <p class="text-sm text-gray-500 mb-3">${newMeal.description}</p>
+                    <button onclick="showSwapModal(${newMeal.id}, '${day}')" class="bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors">
+                        Swap Meal
+                    </button>
+                `;
+                currentWeeklyPlan[day] = newMeal.id;
+            }
+            
+            hideSwapModal();
+        }
+
+        // Save the plan and show confirmation screen
+        function savePlan() {
+            // In a real app, this is where you'd send the plan to a server
+            // For this prototype, we'll just show the confirmation screen.
+            console.log('Plan Saved:', currentWeeklyPlan);
+            showScreen('confirmation-screen');
+        }
+
+        // Attach event listener to the generate plan button
+        document.getElementById('generate-plan-btn').addEventListener('click', generateWeeklyPlan);
+
+    </script>
+
+</body>
+</html>
